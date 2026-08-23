@@ -21,6 +21,8 @@ docker run -d -p 4000:4000 -v /root/panhub/data:/app/data \
 ```
 
 - Vercel / Cloudflare 均支持一键部署，构建命令 `npm run build`
+
+- <!-- Cloudflare build trigger -->
 - **热搜依赖 Turso**：配置 `TURSO_URL` / `TURSO_AUTH_TOKEN`（libsql）后启用，未配置不影响搜索等核心功能
 - 本地开发：`npm install && npm run dev`；测试：`npm test`
 
