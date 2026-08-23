@@ -119,7 +119,7 @@ async function httpRequest(
   try {
     const res = await fetch(url, {
       ...init,
-      redirect: "follow",
+      redirect: init.redirect ?? "follow",
       signal: controller.signal,
     });
     const text = await res.text();
@@ -341,22 +341,46 @@ export function extractMobileShareID(rawURL: string): string {
 
 // ========== 平台识别 ==========
 
-const PLATFORM_MATCH: Array<[Platform, RegExp]> = [
-  ["aliyun", /(?:alipan|aliyundrive)\.com/],
-  ["quark", /pan\.quark\.cn/],
-  ["uc", /drive\.uc\.cn/],
-  ["baidu", /pan\.baidu\.com/],
-  ["tianyi", /cloud\.189\.cn/],
-  ["123", /(?:123pan|123865|123684|123912|123592|123pan\.cn)\.?/],
-  ["xunlei", /pan\.xunlei\.com/],
-  ["115", /(?:115|115cdn|anxia)\.com/],
-  ["mobile", /(?:yun\.139\.com|caiyun\.139\.com|caiyun\.feixin\.10086\.cn)/],
+const PLATFORM_HOSTS: Array<[Platform, Set<string>]> = [
+  ["aliyun", new Set(["alipan.com", "www.alipan.com", "aliyundrive.com", "www.aliyundrive.com"])],
+  ["quark", new Set(["pan.quark.cn"])],
+  ["uc", new Set(["drive.uc.cn"])],
+  ["baidu", new Set(["pan.baidu.com"])],
+  ["tianyi", new Set(["cloud.189.cn"])],
+  [
+    "123",
+    new Set([
+      "123684.com",
+      "123685.com",
+      "123912.com",
+      "123pan.com",
+      "www.123pan.com",
+      "123592.com",
+      "123865.com",
+      "123pan.cn",
+      "www.123pan.cn",
+    ]),
+  ],
+  ["xunlei", new Set(["pan.xunlei.com"])],
+  ["115", new Set(["115.com", "115cdn.com", "anxia.com"])],
+  ["mobile", new Set(["yun.139.com", "caiyun.139.com", "caiyun.feixin.10086.cn"])],
 ];
 
 export function detectPlatform(url: string): Platform {
-  if (/^magnet:|^ed2k:|^thunder:/.test(url)) return "others";
-  for (const [platform, re] of PLATFORM_MATCH) {
-    if (re.test(url)) return platform;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return "others";
+  }
+  // Only HTTPS links to exact, known share hosts are eligible. This also
+  // prevents /api/check from becoming an arbitrary URL fetcher or SSRF proxy.
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port) {
+    return "others";
+  }
+  const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
+  for (const [platform, hosts] of PLATFORM_HOSTS) {
+    if (hosts.has(host)) return platform;
   }
   return "others";
 }
@@ -831,6 +855,7 @@ async function checkQuark(
 
 async function checkUC(url: string): Promise<CheckOutcome> {
   const resp = await httpRequest(url, {
+    redirect: "manual",
     headers: h({
       "user-agent":
         "Mozilla/5.0 (Linux; Android 10; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",

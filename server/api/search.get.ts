@@ -19,10 +19,8 @@ function getClientAbortSignal(event: any): AbortSignal | undefined {
   }
   return undefined;
 }
-import { requireSearchAuth, requireHumanOrCredential, requireWxAuth } from "../utils/requireAuth";
+import { requireSearchAuth, requireHumanOrCredential } from "../utils/requireAuth";
 import { parseList } from "../utils/parseQuery";
-import { recordSearchTerm } from "../utils/recordSearchTerm";
-import { getClientIp } from "../middleware/rateLimiter";
 import { getOrCreateSearchService } from "../core/services";
 import type { GenericResponse, SearchRequest } from "../core/types/models";
 
@@ -30,8 +28,6 @@ export default defineEventHandler(async (event) => {
   requireSearchAuth(event);
   // 爬虫/脚本 UA 直接 403，不执行搜索（防刷词持续占用服务器资源）
   requireHumanOrCredential(event);
-  // 微信关注公众号登录态校验（WX_AUTH_ENFORCE=1 时启用，实时校验不缓存）
-  await requireWxAuth(event);
   const config = useRuntimeConfig();
   const service = getOrCreateSearchService(config);
   const q = getQuery(event);
@@ -49,10 +45,6 @@ export default defineEventHandler(async (event) => {
       createError({ statusCode: 400, statusMessage: "kw too long (max 200)" })
     );
   }
-
-  // 记录搜索词（2026-08-22：只要搜索就记录，便于排查）。
-  // 防刷由入口 requireHumanOrCredential 承担（bot UA 403），本层不再过滤。
-  await recordSearchTerm(kw, getClientIp(event));
 
   let ext: Record<string, any> | undefined;
   const extStr = (q.ext as string | undefined)?.trim();

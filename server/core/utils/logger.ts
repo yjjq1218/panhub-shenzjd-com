@@ -170,6 +170,5 @@ export const loggers = {
   plugin: createLogger("Plugin"),
   tg: createLogger("TG"),
   api: createLogger("API"),
-  hotSearch: createLogger("HotSearch"),
   health: createLogger("Health"),
 };

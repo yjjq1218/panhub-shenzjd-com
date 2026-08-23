@@ -1,6 +1,6 @@
 <template>
   <div class="home">
-    <!-- 英雄区域 + 热门搜索 -->
+    <!-- 搜索工具介绍 -->
     <div class="hero-row">
       <div class="hero-noise" aria-hidden="true" />
       <header class="hero">
@@ -22,21 +22,6 @@
         </div>
         <div class="hero-shape" aria-hidden="true" />
       </header>
-      <aside class="hero-aside">
-        <ErrorBoundary message="热搜加载失败">
-          <HotSearchSection ref="hotSearchRef" :on-search="quickSearch" />
-        </ErrorBoundary>
-      </aside>
-    </div>
-
-    <!-- 热搜趋势入口 -->
-    <div class="trends-entry">
-      <NuxtLink to="/hot" class="trends-entry__link">
-        <span class="trends-entry__icon">🔥</span>
-        <span class="trends-entry__text">热搜趋势</span>
-        <span class="trends-entry__hint">飙升榜 · 完整榜单</span>
-        <span class="trends-entry__arrow">→</span>
-      </NuxtLink>
     </div>
 
     <!-- 搜索框 -->
@@ -129,16 +114,6 @@
         <div class="empty-icon">🔍</div>
         <h3>未找到相关资源</h3>
         <p>试试其他关键词，或检查设置中的搜索来源是否已启用</p>
-        <div v-if="hotTerms.length > 0" class="empty-suggestions">
-          <span class="empty-suggestions__label">大家都在搜：</span>
-          <button
-            v-for="term in hotTerms.slice(0, 5)"
-            :key="term"
-            class="empty-suggestions__tag"
-            @click="quickSearch(term)">
-            {{ term }}
-          </button>
-        </div>
       </div>
     </section>
 
@@ -148,12 +123,6 @@
       <span>{{ searchState.error }}</span>
     </section>
 
-    <!-- 豆瓣电影新片榜 - 搜索时隐藏 -->
-    <section v-if="!searched" class="douban-hot-section">
-      <ErrorBoundary message="豆瓣热榜加载失败">
-        <DoubanHotSection ref="doubanHotRef" :on-search="quickSearch" />
-      </ErrorBoundary>
-    </section>
   </div>
 </template>
 
@@ -168,18 +137,13 @@ const siteUrl = (config.public?.siteUrl as string) || "";
 const route = useRoute();
 const router = useRouter();
 
-// 热搜组件引用
-const hotSearchRef = ref<InstanceType<typeof HotSearchSection> | null>(null);
-const doubanHotRef = ref<InstanceType<typeof DoubanHotSection> | null>(null);
-
-// 页面加载时初始化热搜数据
+// 页面加载时处理可分享的搜索 URL
 onMounted(async () => {
   await nextTick();
   // 从 URL 读取搜索关键词
   const q = route.query.q;
   if (q && typeof q === "string") {
-    // 爬虫抓取 /?q=xxx（来自 sitemap）时不自动搜索：否则每次抓取都触发一次
-    // 完整搜索 + 记录热搜，形成自举循环。真人浏览器才自动搜索。
+    // 爬虫抓取 /?q=xxx 时不自动搜索，避免无交互请求触发上游搜索。
     if (isBotUA(typeof navigator !== "undefined" ? navigator.userAgent : undefined)) {
       kw.value = q; // 仍回填输入框，页面可读
     } else {
@@ -187,24 +151,21 @@ onMounted(async () => {
       await doSearch();
     }
   }
-  if (doubanHotRef.value) await doubanHotRef.value.init();
-  if (hotSearchRef.value) await hotSearchRef.value.init();
-  fetchHotTerms();
 });
 
 // SEO 元数据
 useSeoMeta({
-  title: "PanHub - 全网最全的网盘搜索",
+  title: "PanHub - 网盘资源搜索工具",
   description:
     "聚合阿里云盘、夸克、百度网盘、115、迅雷等平台，实时检索各类分享链接与资源，快速、高效。",
-  ogTitle: "PanHub - 全网最全的网盘搜索",
+  ogTitle: "PanHub - 网盘资源搜索工具",
   ogDescription:
     "聚合阿里云盘、夸克、百度网盘、115、迅雷等平台，实时检索各类分享链接与资源，快速、高效。",
   ogType: "website",
   ogSiteName: "PanHub",
   ogImage: siteUrl ? `${siteUrl}/og.svg` : "/og.svg",
   twitterCard: "summary_large_image",
-  twitterTitle: "PanHub - 全网最全的网盘搜索",
+  twitterTitle: "PanHub - 网盘资源搜索工具",
   twitterDescription:
     "聚合阿里云盘、夸克、百度网盘、115、迅雷等平台，实时检索各类分享链接与资源，快速、高效。",
   twitterImage: siteUrl ? `${siteUrl}/og.svg` : "/og.svg",
@@ -248,19 +209,6 @@ const filterPlatform = ref<string>("all");
 const initialVisible = 3;
 const expandedSet = ref<Set<string>>(new Set());
 
-// 空状态热搜推荐
-const hotTerms = ref<string[]>([]);
-
-async function fetchHotTerms() {
-  try {
-    const res = await fetch("/api/hot-searches?limit=5");
-    const data = await res.json();
-    if (data.code === 0) {
-      hotTerms.value = data.data.hotSearches.map((s: any) => s.term);
-    }
-  } catch {}
-}
-
 // 使用搜索 composable
 const {
   state: searchState,
@@ -275,7 +223,6 @@ const {
 } = useSearch();
 const { settings, loadSettings } = useSettings();
 const auth = useAuth();
-const { checkSearchAuth, forceVerify } = useWxAuth();
 const requestUnlock = inject<(onSuccess?: () => void) => void>("requestUnlock");
 
 // 获取搜索选项（使用最新的用户设置）
@@ -297,7 +244,6 @@ async function doSearch() {
   if (!kw.value || searchState.value.loading) return;
   loadSettings();
   const keyword = kw.value.trim();
-  // 搜索词由后端 search 接口自动记录（见 server/utils/recordSearchTerm.ts），前端不再上报
   // 同步搜索词到 URL
   if (router) {
     router.replace({ query: { q: keyword } });
@@ -308,27 +254,10 @@ async function doSearch() {
   });
 }
 
-// 搜索接口返回 401 时回调（2026-08-22）：
-// 服务端 requireWxAuth 实时校验失败（token 失效/取消关注）→ 强制重新吊起
-// 微信认证弹窗，认证成功后再重试搜索；密码门未解锁则走密码门。
-let wxAuthRetrying = false;
+// 搜索接口返回 401 时只处理可选密码门。
 async function handleAuthRequired() {
   if (auth.locked.value && requestUnlock) {
     requestUnlock(doSearch);
-    return;
-  }
-  // 防止一次搜索并发多个子请求同时触发多次弹窗
-  if (wxAuthRetrying) return;
-  wxAuthRetrying = true;
-  try {
-    // 强制重新认证（重置 isVerified，重新弹关注公众号弹窗）
-    const ok = await forceVerify();
-    if (ok) {
-      resetSearch();
-      await doSearch();
-    }
-  } finally {
-    wxAuthRetrying = false;
   }
 }
 
@@ -344,16 +273,7 @@ async function onSearch() {
     requestUnlock(doSearch);
     return;
   }
-  // 微信公众号认证（强制：未认证先完成关注+验证码验证，成功后自动继续搜索）
-  const authed = await checkSearchAuth();
-  if (!authed) return;
   await doSearch();
-}
-
-// 快速搜索
-async function quickSearch(keyword: string) {
-  kw.value = keyword;
-  await onSearch();
 }
 
 // 继续搜索（从暂停处继续）
@@ -388,9 +308,7 @@ async function fullReset() {
   if (router) {
     router.replace({ query: {} });
   }
-  // 刷新页面以恢复初始状态（包括豆瓣电影）
   await nextTick();
-  if (doubanHotRef.value) await doubanHotRef.value.init();
 }
 
 // 平台信息
@@ -626,83 +544,6 @@ function visibleSorted(items: any[]) {
   }
 }
 
-.hero-aside {
-  flex-shrink: 0;
-  width: 340px;
-}
-
-/* 嵌入时去除热门搜索的独立卡片感 */
-.hero-aside :deep(.tag-cloud-wrap),
-.hero-aside :deep(.loading-state),
-.hero-aside :deep(.tag-cloud-placeholder) {
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.hero-aside :deep(.tag-cloud-wrap) {
-  padding: 12px 16px;
-  min-height: 260px;
-}
-
-.hero-aside :deep(.hot-tagcloud) {
-  height: 240px !important;
-}
-
-/* 热搜趋势入口 */
-.trends-entry {
-  display: flex;
-}
-
-.trends-entry__link {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 10px 16px;
-  background: var(--bg-surface);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  text-decoration: none;
-  color: var(--text-secondary);
-  transition: border-color var(--transition-fast), color var(--transition-fast),
-    transform var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.trends-entry__link:hover {
-  border-color: rgba(15, 118, 110, 0.4);
-  color: var(--primary);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
-}
-
-.trends-entry__icon {
-  font-size: 15px;
-}
-
-.trends-entry__text {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--primary);
-}
-
-.trends-entry__hint {
-  font-size: 12px;
-  color: var(--text-tertiary);
-}
-
-.trends-entry__arrow {
-  margin-left: auto;
-  font-size: 15px;
-  transition: transform var(--transition-fast);
-}
-
-.trends-entry__link:hover .trends-entry__arrow {
-  transform: translateX(3px);
-}
-
 /* 统计和过滤器栏 */
 .stats-bar {
   background: var(--bg-primary);
@@ -913,33 +754,6 @@ function visibleSorted(items: any[]) {
   line-height: 1.6;
 }
 
-.empty-suggestions {
-  margin-top: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  justify-content: center;
-}
-.empty-suggestions__label {
-  font-size: 13px;
-  color: var(--text-tertiary);
-}
-.empty-suggestions__tag {
-  font-size: 13px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border-light);
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-.empty-suggestions__tag:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
 /* 错误提示 */
 .error-alert {
   display: flex;
@@ -958,27 +772,15 @@ function visibleSorted(items: any[]) {
   font-size: 18px;
 }
 
-/* 热搜推荐 */
-.hot-search-section {
-  animation: fadeIn 0.6s ease;
-}
-
 /* 移动端优化 */
 @media (max-width: 900px) {
   .hero-row {
     flex-direction: column;
   }
 
-  .hero-aside {
-    width: 100%;
-  }
 }
 
 @media (max-width: 640px) {
-  .hero-aside {
-    display: none;
-  }
-
   .hero {
     padding: 24px 18px;
   }
@@ -1056,14 +858,6 @@ function visibleSorted(items: any[]) {
     font-size: 18px;
   }
 
-  .suggestions-card {
-    padding: 16px;
-  }
-
-  .tag {
-    padding: 6px 12px;
-    font-size: 12px;
-  }
 }
 
 /* 高对比度模式支持 */
@@ -1086,9 +880,6 @@ function visibleSorted(items: any[]) {
     border-width: 2px;
   }
 
-  .tag {
-    border-width: 2px;
-  }
 }
 
 /* 减少动画模式支持 */
@@ -1108,8 +899,7 @@ function visibleSorted(items: any[]) {
   .stats-bar,
   .results-section,
   .empty-state,
-  .error-alert,
-  .hot-search-section {
+  .error-alert {
     animation: none;
   }
 

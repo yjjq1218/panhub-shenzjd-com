@@ -7,7 +7,6 @@ import type { SearchResult } from "../types/models";
 export enum CacheNamespace {
   TG_SEARCH = "tg",
   PLUGIN_SEARCH = "plugin",
-  HOT_SEARCH = "hot_search",
 }
 
 /**

@@ -14,11 +14,9 @@ import { loggers } from "../utils/logger";
 //   thepiratebay - mirror URL expired + anti-scrape
 //   panta      - overseas IP unreachable (likely blocked)
 //   xuexizhinan - small site offline
-// See: data/panhub.shenzjd.com-20260706090537.log analysis
 // NOTE: 5 个死插件于 2026-08-04 删除（无引用）：zhizhen / hdr4k / muou / huban / shandian
 // NOTE: nyaa 于 2026-08-07 移除：纯磁力种子站（搜索结果只产出 magnet 链接），产品要求不出现磁力链接
-// NOTE: 2026-08-07 盘点：solidtorrents/torrentgalaxy/x1337x 纯磁力站按产品要求不注册；
-//       panyq/fox4k 实测死源已删除；susu/pan666 被 CF 拦（文件保留，绕过后再注册）
+// 未注册的失效、磁力或被拦截来源不随部署包保留。
 import { PansearchPlugin } from "../plugins/pansearch";
 import { MelostPlugin } from "../plugins/melost";
 import { Quark4kPlugin } from "../plugins/quark4k";

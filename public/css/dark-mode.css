@@ -223,21 +223,6 @@
   background: var(--border-medium);
 }
 
-/* HotSearch */
-.dark [data-theme-part="tag-cloud-wrap"] {
-  background: var(--bg-surface);
-  border-color: var(--border-light);
-}
-.dark [data-theme-part="loading-state"] {
-  background: var(--bg-surface);
-  border-color: var(--border-light);
-  color: var(--text-secondary);
-}
-.dark [data-theme-part="loading-state"] .spinner {
-  border-color: rgba(13, 148, 136, 0.2);
-  border-top-color: var(--primary);
-}
-
 /* SettingsDrawer */
 .dark [data-theme-part="drawer-mask"] {
   background: rgba(0, 0, 0, 0.6);
@@ -295,58 +280,6 @@
   color: var(--primary);
   border-color: rgba(45, 212, 191, 0.35);
   background: rgba(13, 148, 136, 0.1);
-}
-
-/* DoubanHot */
-.dark [data-theme-part="tab-button"] {
-  background: var(--bg-surface);
-  border-color: var(--border-light);
-  color: var(--text-secondary);
-}
-.dark [data-theme-part="tab-button"]::before {
-  background: linear-gradient(135deg, rgba(13, 148, 136, 0.08) 0%, rgba(251, 191, 36, 0.04) 100%);
-}
-.dark [data-theme-part="tab-button"]:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: var(--border-medium);
-}
-.dark [data-theme-part="tab-button"].is-active {
-  background: rgba(13, 148, 136, 0.12);
-  border-color: var(--primary);
-  color: var(--primary);
-  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.2);
-}
-.dark [data-theme-part="skeleton-card"] {
-  background: var(--bg-surface);
-  border-color: var(--border-light);
-}
-.dark [data-theme-part="skeleton-card"] .skeleton-cover {
-  background: linear-gradient(90deg, #161b22 25%, #21262d 50%, #161b22 75%);
-  background-size: 200% 100%;
-}
-.dark [data-theme-part="skeleton-card"] .skeleton-shimmer {
-  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.04) 50%, transparent 100%);
-}
-.dark [data-theme-part="skeleton-card"] .skeleton-title {
-  background: linear-gradient(90deg, #21262d 25%, #30363d 50%, #21262d 75%);
-  background-size: 200% 100%;
-}
-.dark [data-theme-part="skeleton-card"] .skeleton-desc {
-  background: linear-gradient(90deg, #1a1f26 25%, #262c34 50%, #1a1f26 75%);
-  background-size: 200% 100%;
-}
-.dark [data-theme-part="movie-card"] {
-  background: var(--bg-surface);
-  border-color: var(--border-light);
-}
-.dark [data-theme-part="movie-card"] .card-cover {
-  background: linear-gradient(135deg, #161b22 0%, #21262d 100%);
-}
-.dark [data-theme-part="movie-card"] .cover-placeholder {
-  background: rgba(13, 148, 136, 0.08);
-}
-.dark [data-theme-part="movie-card"]:hover {
-  box-shadow: 0 8px 20px rgba(13, 148, 136, 0.15);
 }
 
 /* PasswordGate */

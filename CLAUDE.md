@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-PanHub is a Nuxt 4 web application that aggregates search results from Telegram channels and external plugin sites to find cloud storage resources (Aliyun, Quark, Baidu, 115, Xunlei, etc.). It supports priority-based batch processing, unified LRU caching with namespaces, SQLite hot search persistence (with memory fallback), and deploys to Cloudflare Workers (default), Vercel, or Docker.
+PanHub is a Nuxt 4 web application that aggregates search results from Telegram channels and external plugin sites to find cloud storage resources (Aliyun, Quark, Baidu, 115, Xunlei, etc.). It supports priority-based batch processing, unified LRU caching, link checking, and deploys to Cloudflare Workers (default), Vercel, or Docker.
 
 ## Package Manager
 
@@ -39,9 +39,7 @@ npm deploy:cf            # Deploy to Cloudflare Workers
 
 - **`services/searchService.ts`**: Main orchestrator. Uses `p-limit` for concurrency, `UnifiedCache` for caching, `PluginHealthChecker` to skip unhealthy plugins.
 - **`services/tg.ts`**: Telegram channel post fetching with Cheerio HTML parsing.
-- **`services/hotSearchService.ts`** + **`hotSearchStore.ts`** / **`sqliteHotSearchStore.ts`** / **`memoryHotSearchStore.ts`**: Hot search persistence with adapter pattern — SQLite (Docker/local) or memory (serverless).
-- **`services/doubanHotService.ts`**: Douban hot list fetching.
-- **`cache/unifiedCache.ts`**: Namespaced cache wrapper around `MemoryCache`. Namespaces: `TG_SEARCH`, `PLUGIN_SEARCH`, `HOT_SEARCH`. Cache keys: `tg:${keyword}:${channels}`, `plugin:${keyword}:${plugins}`.
+- **`cache/unifiedCache.ts`**: Namespaced cache wrapper around `MemoryCache`. Namespaces: `TG_SEARCH`, `PLUGIN_SEARCH`. Cache keys: `tg:${keyword}:${channels}`, `plugin:${keyword}:${plugins}`.
 - **`cache/memoryCache.ts`**: LRU cache with TTL expiration and memory monitoring.
 - **`plugins/manager.ts`**: Plugin registry (`BaseAsyncPlugin` base class, global registry pattern via `registerGlobalPlugin()`). Each plugin implements `AsyncSearchPlugin` interface with `name()`, `priority()`, `search()` methods.
 - **`plugins/*.ts`**: ~20 search plugins (pansearch, qupansou, panta, etc.).
@@ -51,19 +49,17 @@ npm deploy:cf            # Deploy to Cloudflare Workers
 
 ### Client-Side
 
-- **`app.vue`**: Single-page app with header, search box, results, hot searches, Douban section, settings drawer.
+- **`app.vue`**: Single-page app with header, search box, results, settings drawer, and optional password gate.
 - **`composables/useSearch.ts`**: Search state machine (loading → deepLoading → done), with pause/resume.
 - **`composables/useSettings.ts`**: User settings (enabled plugins, TG channels, concurrency, timeout).
 - **`composables/useAuth.ts`**: Password gate — calls `/api/auth/status` and `/api/auth/unlock`.
 - **`utils/extractMergedFromResponse.ts`** + **`utils/mergeMergedByType.ts`**: Client-side result merging helpers.
-- **Components**: `SearchBox`, `ResultGroup`, `ResultHeader`, `PasswordGate`, `HotSearchSection`, `DoubanHotSection`, `SettingsDrawer`.
+- **Components**: `SearchBox`, `ResultGroup`, `ResultHeader`, `PasswordGate`, `SettingsDrawer`.
 
 ### Configuration (`config/`)
 
 - **`channels.json`**: TG channel lists (`priorityChannels`, `defaultChannels`), concurrency, timeouts, cache TTL. Loaded into `nuxt.config.ts` runtimeConfig.
 - **`plugins.ts`**: Plugin names (`ALL_PLUGIN_NAMES`), platform info (`PLATFORM_INFO` with colors/icons), `DEFAULT_USER_SETTINGS`, `STORAGE_KEYS`.
-- **`doubanHot.ts`**: Douban API configuration.
-- **`data/`**: SQLite database for hot search persistence (Docker/local only, not in git).
 
 ### Authentication
 
@@ -71,9 +67,9 @@ Optional password gate controlled by `SEARCH_PASSWORD` env var. When set, `/api/
 
 ## API Routes (`server/api/`)
 
-All routes use the `name.method.ts` convention (e.g., `search.get.ts`, `hot-searches.post.ts`).
+All routes use the `name.method.ts` convention (e.g., `search.get.ts`, `auth/unlock.post.ts`).
 
-Key routes: `search.get.ts`/`search.post.ts`, `hot-searches.get.ts`/`hot-searches.post.ts`, `auth/status.get.ts`/`auth/unlock.post.ts`, `douban-hot.get.ts`, `img.get.ts` (image proxy), `health.get.ts`, `plugin-health.get.ts`.
+Key routes: `search.get.ts`/`search.post.ts`, `auth/status.get.ts`/`auth/unlock.post.ts`, `check.post.ts`, `health.get.ts`.
 
 Route rules in `nuxt.config.ts` disable caching for all API routes (SWR 3600 only on `/**` catch-all).
 
@@ -81,7 +77,7 @@ Route rules in `nuxt.config.ts` disable caching for all API routes (SWR 3600 onl
 
 - **Cloudflare Workers** (default): `wrangler.toml` with `nodejs_compat` flag. `npm deploy:cf` or `wrangler deploy`.
 - **Vercel**: Auto-detected via `VERCEL` env var. Sets `nitro.preset: "vercel"`.
-- **Docker**: `Dockerfile` uses `node:20-alpine`, builds with `NITRO_PRESET=node-server`. Data dir `/app/data` for SQLite hot search persistence. CI builds push to GHCR and Docker Hub.
+- **Docker**: `Dockerfile` uses `node:20-alpine`, builds with `NITRO_PRESET=node-server`. CI builds push to GHCR and Docker Hub.
 - **Nitro preset**: Auto-detected via `NITRO_PRESET` env var or platform detection. Defaults to `cloudflare-module`.
 
 ## CI/CD (`.github/workflows/`)

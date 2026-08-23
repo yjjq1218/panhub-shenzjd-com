@@ -191,7 +191,6 @@ export class SearchService {
         } catch (err) {
           // 隔离闸 B：TG 整路抛错时降级为 []，不影响插件结果返回
           loggers.search.error("TG 搜索整路失败，已降级", {
-            keyword,
             error: err instanceof Error ? err.message : String(err),
           });
           tgResults = [];
@@ -213,7 +212,6 @@ export class SearchService {
         } catch (err) {
           // 隔离闸 B：插件整路抛错时降级为 []，不影响 TG 结果返回
           loggers.search.error("插件搜索整路失败，已降级", {
-            keyword,
             error: err instanceof Error ? err.message : String(err),
           });
           pluginResults = [];
@@ -267,7 +265,6 @@ export class SearchService {
 
     const requestMs = Date.now() - requestStart;
     loggers.search.debug("搜索请求完成", {
-      keyword,
       total,
       tgCount: tgResults.length,
       pluginSources: pluginResults.length,
@@ -390,7 +387,6 @@ export class SearchService {
     }
 
     loggers.search.debug("TG 搜索汇总", {
-      keyword,
       channelCount: chList.length,
       priorityCount: priorityList.length,
       normalCount: normalList.length,
@@ -505,7 +501,6 @@ export class SearchService {
           plugin: pluginName,
           ms: errorMs,
           error: error instanceof Error ? error.message : String(error),
-          keyword,
         });
 
         throw error;

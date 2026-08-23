@@ -188,23 +188,6 @@ log("--- Error Case Tests ---");
   if (!passed) process.exit(1);
 }
 
-// Test: hot-searches GET with invalid limit returns 400
-{
-  let passed = false;
-  try {
-    await ofetch(`${API_BASE}/hot-searches?limit=abc`);
-    err("Expected 400 for invalid limit, got success");
-  } catch (e) {
-    if (e.status === 400 || e.statusCode === 400) {
-      log("PASS: invalid limit returns 400");
-      passed = true;
-    } else {
-      err(`Expected 400 for invalid limit, got ${e.status || e.statusCode}`);
-    }
-  }
-  if (!passed) process.exit(1);
-}
-
 log("--- All Error Case Tests Passed ---");
 
 async function main() {

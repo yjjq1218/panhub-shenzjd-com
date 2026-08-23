@@ -10,7 +10,7 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: "zh-CN" },
-      title: "PanHub · 全网最全的网盘搜索",
+      title: "PanHub · 网盘资源搜索工具",
       titleTemplate: "%s · PanHub",
       meta: [
         {
@@ -21,7 +21,7 @@ export default defineNuxtConfig({
         {
           name: "description",
           content:
-            "PanHub：聚合阿里云盘、夸克、百度网盘、115、迅雷等平台的全网最全网盘搜索工具，实时检索分享资源，快速、高效。",
+            "PanHub：聚合公开搜索源的网盘资源搜索工具，支持结果去重与链接探活。",
         },
         {
           name: "keywords",
@@ -48,20 +48,12 @@ export default defineNuxtConfig({
     },
   },
   routeRules: {
-    // 热搜接口不缓存，否则 POST 写入后 GET 仍返回旧数据
-    "/api/hot-searches": { swr: false, cache: false },
-    // 热搜日历含"今日搜索次数"等实时统计，禁缓存避免滞后
-    "/api/hot-calendar": { swr: false, cache: false },
-    // 豆瓣热搜允许短时缓存（服务端已有 60 分钟 cache）
-    "/api/douban-hot": { swr: false, cache: false },
     // 密码门接口不缓存，确保 POST body 正常处理
     "/api/auth/**": { swr: false, cache: false },
     // 搜索接口依赖 Cookie 鉴权，禁止缓存避免 401 被缓存
     "/api/search": { swr: false, cache: false },
     // 链接检测接口需要读 POST body，禁止缓存避免 body 被中间件消费
     "/api/check": { swr: false, cache: false },
-    // 图片代理依赖豆瓣，禁止 SWR 缓存避免错误响应被缓存
-    "/api/img": { swr: false, cache: false },
     "/**": { swr: 3600 },
   },
   runtimeConfig: {
@@ -75,7 +67,7 @@ export default defineNuxtConfig({
     cacheTtlMinutes: channelsConfig.cacheTtlMinutes,
     public: {
       apiBase: "/api",
-      siteUrl: "https://panhub.shenzjd.com",
+      siteUrl: "https://panhub.zhangziyou.com",
       // 向前端暴露默认频道清单
       tgDefaultChannels: channelsConfig.defaultChannels,
     },

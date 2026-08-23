@@ -324,6 +324,13 @@ describe("linkChecker / detectPlatform", () => {
     expect(detectPlatform("ed2k://|file|a.avi|1|hash|/")).toBe("others");
     expect(detectPlatform("https://example.com/foo")).toBe("others");
   });
+
+  it("仅允许精确 HTTPS 主机，拒绝伪装或带凭据的 URL", () => {
+    expect(detectPlatform("https://evil.example/pan.baidu.com/s/x")).toBe("others");
+    expect(detectPlatform("http://drive.uc.cn/s/x")).toBe("others");
+    expect(detectPlatform("https://user:pass@drive.uc.cn/s/x")).toBe("others");
+    expect(detectPlatform("https://drive.uc.cn:8443/s/x")).toBe("others");
+  });
 });
 
 describe("linkChecker / xunlei captcha 签名 + mobile AES", () => {

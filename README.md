@@ -1,46 +1,46 @@
-# PanHub · 全网最全的网盘搜索
+# PanHub 搜索工具
 
-> 一个搜索框，搜遍全网网盘资源 —— 即搜即得、聚合去重、轻量部署
+> 一个轻量的网盘资源搜索工具：聚合公开搜索源，返回去重后的分享链接。
 
-**在线体验**：<https://panhub.shenzjd.com>
+**在线地址**：<https://panhub.zhangziyou.com>
 
 ## ✨ 核心特性
 
-- **多源聚合**：80+ Telegram 频道 + 20+ 第三方插件，聚合去重、智能排序、插件熔断隔离
-- **影视榜单**：豆瓣 12 分类，点击即可一键搜索
-- **链接探活**：服务端检测失效 / 需密码链接，自动标记角标
-- **实时热搜**：聚合全网搜索词，词云展示 + 每日榜单
-- **多端部署**：Docker / Vercel / Cloudflare Workers
+- **多源聚合**：Telegram 公开频道和已注册搜索插件，聚合去重、智能排序、插件熔断隔离
+- **搜索控制**：可暂停/继续搜索，支持设置并发数和来源
+- **链接探活**：服务端检测受支持平台链接的可用性
+- **可选保护**：密码门、请求限流和机器人 UA 防护
+- **多端部署**：Cloudflare Workers / Vercel / Docker
 
 ## 🚀 快速开始
 
 ```bash
-# Docker（数据持久化）
-docker run -d -p 4000:4000 -v /root/panhub/data:/app/data \
-  ghcr.io/wu529778790/panhub.shenzjd.com:latest
+npm install
+npm run dev
 ```
 
-- Vercel / Cloudflare 均支持一键部署，构建命令 `npm run build`
+生产构建：`npm run build:cf`，Cloudflare Workers 入口由 `wrangler.toml` 指向 `.output/server/index.mjs`。
 
-- <!-- Cloudflare build trigger -->
-- **热搜依赖 Turso**：配置 `TURSO_URL` / `TURSO_AUTH_TOKEN`（libsql）后启用，未配置不影响搜索等核心功能
-- 本地开发：`npm install && npm run dev`；测试：`npm test`
+可选环境变量：`SEARCH_PASSWORD`（搜索密码门）、`LOG_LEVEL`（日志级别）、`NITRO_PRESET`（构建 preset）。
 
 ## 📦 支持平台
 
-阿里云盘 / 夸克 / 百度网盘 / 115 / 迅雷 / UC / 天翼云盘 / 123 网盘 / 移动云盘 / 磁力链接
+阿里云盘 / 夸克 / 百度网盘 / 115 / 迅雷 / UC / 天翼云盘 / 123 网盘 / 移动云盘
 
-## 🤝 合作伙伴
+## API
 
-- [AI 全自动推广拓客 - 智能外呼机器人](https://bizbot.zvo.cn)
+- `GET/POST /api/search`：核心搜索接口
+- `POST /api/check`：检查受支持平台的链接状态
+- `GET /api/auth/status`、`POST /api/auth/unlock`：可选密码门
+- `GET /api/health`：仅返回服务状态，不暴露插件清单
+
+搜索词只在当前请求和必要的上游搜索调用中使用，不写入数据库、日志或分析接口；项目不包含公众号验证、热搜/Turso、推荐榜单、二维码或推广入口。
 
 ## 🛡️ 免责声明
 
 - 不存储、不传播任何受版权保护的内容；资源链接均来自公开网络
 - 请遵守当地法律法规与平台使用条款；侵权问题请联系源站处理
 
-## 📄 版权声明
+## 📄 说明
 
-Copyright © 2025-2026 shenzjd. All rights reserved.
-
-本仓库代码仅供学习参考，未经授权禁止用于任何商业用途或二次分发。
+本仓库为本地部署和安全审计后的工具版本，请在遵守来源站点条款及当地法律的前提下使用。
