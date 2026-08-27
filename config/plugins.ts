@@ -15,6 +15,8 @@ export const ALL_PLUGIN_NAMES = [
   "dyyjv",
   // 2026-08-27：UIndex 磁力搜索（单页、短超时，无 jina 回源）
   "uindex",
+  // 2026-08-27：Knaben JSON 磁力 API（单次 POST，短超时）
+  "knaben",
 ] as const;
 
 // 平台信息配置 — icon 为官方 favicon 图片路径
