@@ -19,7 +19,7 @@ npm install
 npm run dev
 ```
 
-生产构建：`npm run build:cf`，Cloudflare Workers 入口由 `wrangler.toml` 指向 `.output/server/index.mjs`。
+生产构建：`npm run build`（默认 `cloudflare_module`，供 Cloudflare Workers CI 的 `wrangler versions upload` 使用）。Docker 构建显式设置 `NITRO_PRESET=node-server`。入口由 `wrangler.toml` 指向 `.output/server/index.mjs`。等价命令：`npm run build:cf`。
 
 可选环境变量：`SEARCH_PASSWORD`（搜索密码门）、`LOG_LEVEL`（日志级别）、`NITRO_PRESET`（构建 preset）。
 

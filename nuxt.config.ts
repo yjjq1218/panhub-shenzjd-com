@@ -36,10 +36,15 @@ export default defineNuxtConfig({
     },
   },
   nitro: {
-    // 根据环境变量动态选择部署预设
+    // CF Workers CI runs `npm run build` then `npx wrangler versions upload`.
+    // `node-server` leaves vue / cheerio / @vue/shared as bare imports; wrangler
+    // cannot resolve them when bundling `.output/server`. Default to the
+    // documented Workers preset (`build:cf` / cloudflare_module) so the
+    // Worker is self-contained. Docker sets NITRO_PRESET=node-server; Vercel
+    // is auto-detected via VERCEL.
     preset: process.env.VERCEL
       ? "vercel"
-      : process.env.NITRO_PRESET || "node-server",
+      : process.env.NITRO_PRESET || "cloudflare_module",
     // Vercel serverless function 最大执行时间（Pro: 60s, Hobby: 10s）
     vercel: {
       functions: {

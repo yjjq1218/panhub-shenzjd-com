@@ -86,11 +86,8 @@ function parseLinks(fromStr: string, urlStr: string) {
   return links;
 }
 
-const WANOU_BASES = [
-  "https://woog.nxog.eu.org",
-  "https://wanou.nxog.eu.org",
-  "https://api.nxog.eu.org",
-];
+// api.nxog.eu.org / wanou.nxog.eu.org：生产 5xx 或 DNS NXDOMAIN，无有效 2xx。
+const WANOU_BASES = ["https://woog.nxog.eu.org"];
 
 export class WanouPlugin extends BaseAsyncPlugin {
   constructor() {
