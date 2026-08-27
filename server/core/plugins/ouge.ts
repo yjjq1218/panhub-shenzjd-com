@@ -92,11 +92,8 @@ function parseLinks(fromStr: string, urlStr: string) {
   return links;
 }
 
-const OUGE_BASES = [
-  "https://woog.nxog.eu.org",
-  "https://ouge.nxog.eu.org",
-  "https://api.nxog.eu.org",
-];
+// api.nxog.eu.org / ouge.nxog.eu.org：生产 5xx 或 DNS NXDOMAIN，无有效 2xx。
+const OUGE_BASES = ["https://woog.nxog.eu.org"];
 
 export class OugePlugin extends BaseAsyncPlugin {
   constructor() {

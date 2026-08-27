@@ -1,7 +1,7 @@
 /**
- * 磁力链接过滤测试
- * 产品需求：搜索结果不出现磁力链接。
- * 验证 SearchService 在 results / merged_by_type 两种输出模式下都剔除 magnet。
+ * 磁力链接透出测试
+ * UIndex / u3c3 等种子源产出 type=magnet；搜索结果应保留磁力链接。
+ * 验证 SearchService 在 results / merged_by_type 两种输出模式下都透出 magnet。
  */
 import { describe, expect, it } from "vitest";
 import { SearchService } from "../../server/core/services/searchService";
@@ -45,7 +45,7 @@ class MixedPlugin extends BaseAsyncPlugin {
   }
 }
 
-// 上游把磁力 URL 标成其他 type 的漏网场景
+// 上游把磁力 URL 标成其他 type 的场景：按 URL 协议仍应作为磁力透出
 class MislabeledPlugin extends BaseAsyncPlugin {
   override async search(): Promise<SearchResult[]> {
     return [
@@ -99,8 +99,8 @@ function createService(plugins: BaseAsyncPlugin[]) {
   );
 }
 
-describe("搜索结果过滤磁力链接", () => {
-  it("merged_by_type 模式：纯磁力结果不产出任何链接分组", async () => {
+describe("搜索结果透出磁力链接", () => {
+  it("merged_by_type 模式：纯磁力结果进入 magnet 分组", async () => {
     const svc = createService([new MagnetOnlyPlugin("magnet-only", 1)]);
     const { response } = await svc.searchWithWarnings(
       "测试",
@@ -115,11 +115,14 @@ describe("搜索结果过滤磁力链接", () => {
       undefined
     );
     expect(response.merged_by_type).toBeDefined();
-    expect(Object.keys(response.merged_by_type!).length).toBe(0);
-    expect(response.total).toBe(0);
+    expect(response.merged_by_type!.magnet).toHaveLength(1);
+    expect(response.merged_by_type!.magnet![0].url).toBe(
+      "magnet:?xt=urn:btih:abc123"
+    );
+    expect(response.total).toBe(1);
   });
 
-  it("merged_by_type 模式：混合结果保留网盘、剔除磁力", async () => {
+  it("merged_by_type 模式：混合结果同时保留网盘和磁力", async () => {
     const svc = createService([new MixedPlugin("mixed", 1)]);
     const { response } = await svc.searchWithWarnings(
       "测试",
@@ -136,10 +139,11 @@ describe("搜索结果过滤磁力链接", () => {
     const merged = response.merged_by_type!;
     expect(merged.quark).toHaveLength(1);
     expect(merged.quark![0].url).toBe("https://pan.quark.cn/s/abc");
-    expect(merged.magnet).toBeUndefined();
+    expect(merged.magnet).toHaveLength(1);
+    expect(merged.magnet![0].url).toBe("magnet:?xt=urn:btih:def456");
   });
 
-  it("url 以 magnet: 开头即使 type 标错也会被剔除", async () => {
+  it("url 以 magnet: 开头即使 type 标错也会按原 type 进入聚合", async () => {
     const svc = createService([new MislabeledPlugin("mislabeled", 1)]);
     const { response } = await svc.searchWithWarnings(
       "测试",
@@ -153,10 +157,13 @@ describe("搜索结果过滤磁力链接", () => {
       {},
       undefined
     );
-    expect(Object.keys(response.merged_by_type!).length).toBe(0);
+    expect(response.merged_by_type!.others).toHaveLength(1);
+    expect(response.merged_by_type!.others![0].url).toBe(
+      "magnet:?xt=urn:btih:deadbeef"
+    );
   });
 
-  it("results 模式：纯磁力结果整条不返回", async () => {
+  it("results 模式：纯磁力结果整条返回", async () => {
     const svc = createService([
       new MagnetOnlyPlugin("magnet-only", 1),
       new PanOnlyPlugin("pan-only", 1),
@@ -174,11 +181,11 @@ describe("搜索结果过滤磁力链接", () => {
       undefined
     );
     const ids = response.results!.map((r) => r.unique_id);
-    expect(ids).not.toContain("magnet-only-1");
+    expect(ids).toContain("magnet-only-1");
     expect(ids).toContain("pan-only-1");
   });
 
-  it("results 模式：混合结果的 links 中不含磁力链接", async () => {
+  it("results 模式：混合结果的 links 中保留磁力链接", async () => {
     const svc = createService([new MixedPlugin("mixed", 1)]);
     const { response } = await svc.searchWithWarnings(
       "测试",
@@ -194,6 +201,9 @@ describe("搜索结果过滤磁力链接", () => {
     );
     expect(response.results).toHaveLength(1);
     const urls = response.results![0].links.map((l) => l.url);
-    expect(urls).toEqual(["https://pan.quark.cn/s/abc"]);
+    expect(urls).toEqual([
+      "https://pan.quark.cn/s/abc",
+      "magnet:?xt=urn:btih:def456",
+    ]);
   });
 });

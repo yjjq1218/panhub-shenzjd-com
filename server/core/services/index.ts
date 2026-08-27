@@ -15,8 +15,9 @@ import { loggers } from "../utils/logger";
 //   panta      - overseas IP unreachable (likely blocked)
 //   xuexizhinan - small site offline
 // NOTE: 5 个死插件于 2026-08-04 删除（无引用）：zhizhen / hdr4k / muou / huban / shandian
-// NOTE: nyaa 于 2026-08-07 移除：纯磁力种子站（搜索结果只产出 magnet 链接），产品要求不出现磁力链接
-// 未注册的失效、磁力或被拦截来源不随部署包保留。
+// NOTE: nyaa 于 2026-08-07 移除（源站不稳定）。磁力结果改由 u3c3 / uindex 产出。
+// NOTE: 未引入 upstream solidtorrents / torrentgalaxy / x1337x：它们会 fan-out 到 r.jina.ai（生产 15/15 4xx）
+// 未注册的失效或被拦截来源不随部署包保留。
 import { PansearchPlugin } from "../plugins/pansearch";
 import { MelostPlugin } from "../plugins/melost";
 import { Quark4kPlugin } from "../plugins/quark4k";
@@ -25,6 +26,7 @@ import { WanouPlugin } from "../plugins/wanou";
 import { YunsoPlugin } from "../plugins/yunso";
 import { U3c3Plugin } from "../plugins/u3c3";
 import { DyyjvPlugin } from "../plugins/dyyjv";
+import { UindexPlugin } from "../plugins/uindex";
 
 const SERVICE_CONTEXT_KEY = "__panhub_search_service__";
 
@@ -59,6 +61,7 @@ function createPluginManager(): PluginManager {
   safeRegister("u3c3", () => new U3c3Plugin());
   // 2026-08-07 新增：dyyjv（电影云集，WordPress REST API，详情页内嵌夸克/百度链接）
   safeRegister("dyyjv", () => new DyyjvPlugin());
+  safeRegister("uindex", () => new UindexPlugin());
   pm.registerAllGlobalPlugins();
   return pm;
 }

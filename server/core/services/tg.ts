@@ -38,18 +38,8 @@ export async function fetchTgChannelPosts(
       logger.debug?.(`TG fetch failed for ${url}: ${e?.message || e}`);
     }
 
-    if (!html || !html.includes("tgme_widget_message")) {
-      const mirrorUrl = before
-        ? `https://r.jina.ai/https://t.me/s/${encodeURIComponent(channel)}?before=${before}`
-        : `https://r.jina.ai/https://t.me/s/${encodeURIComponent(channel)}`;
-
-      try {
-        html = await ofetch<string>(mirrorUrl, { headers: { "user-agent": ua }, signal: options.signal });
-      } catch (e: any) {
-        logger.debug?.(`TG mirror fetch failed for ${mirrorUrl}: ${e?.message || e}`);
-      }
-    }
-
+    // r.jina.ai 只读代理在 Free Worker 上 15/15 为 4xx，不再二次回源。
+    // 仍走 t.me；解析侧保留 deproxy，仅处理正文里残留的 jina URL。
     if (!html || !html.includes("tgme_widget_message")) {
       break;
     }

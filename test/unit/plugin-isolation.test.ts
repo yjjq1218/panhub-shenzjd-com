@@ -12,6 +12,7 @@ import { PluginManager, BaseAsyncPlugin } from "../../server/core/plugins/manage
 import type { SearchResult } from "../../server/core/types/models";
 import { MelostPlugin } from "../../server/core/plugins/melost";
 import { Quark4kPlugin } from "../../server/core/plugins/quark4k";
+import { UindexPlugin } from "../../server/core/plugins/uindex";
 import { getLinkType, extractLinksFromText } from "../../server/core/plugins/panLink";
 
 class FakeNormalPlugin extends BaseAsyncPlugin {
@@ -144,6 +145,7 @@ describe("插件隔离（新增插件出问题不影响现有服务）", () => {
   it("新插件类可正常构造", () => {
     expect(new MelostPlugin().name()).toBe("melost");
     expect(new Quark4kPlugin().name()).toBe("quark4k");
+    expect(new UindexPlugin().name()).toBe("uindex");
   });
 });
 
